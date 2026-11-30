@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 46 1060 658" role="img" aria-labelledby="ti de">
+<title id="ti">Study assistant architecture, robot condition</title>
+<desc id="de">The camera of a Reachy Mini robot watches the participant. Frames go to engagement detection on a GPU cluster and to emotion recognition on the robot's Raspberry Pi. An engagement monitor and an emotion monitor track both signals, and an intervention gate decides when to prompt the conversation app. The app asks a speech-to-speech service on the cluster for a reply, and the robot speaks it to the participant. The participant can also talk to the robot and send task text from a web page. A research laptop relays the traffic to the cluster over SSH. Sessions are recorded, and the analysis reads the event log. The control condition uses a webcam and no robot, and only logs the interventions it would have made.</desc>
+<style>
+text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;text-anchor:middle}
+.bg{fill:#fff;stroke:#d0d7de}.frame{fill:#f6f8fa;stroke:#afb8c1;stroke-dasharray:5 5}.b{fill:#fff;stroke:#8c959f}.l{fill:#f3e8ff;stroke:#8250df}.out{fill:#dafbe1;stroke:#1a7f37}
+.t{font-size:16px;font-weight:600;fill:#1f2328}.s{font-size:13px;fill:#59636e}.w{fill:none;stroke:#8c959f;stroke-width:1.6}.h{fill:#8c959f}.dot{fill:#0969da}.left{text-anchor:start}
+@media(prefers-color-scheme:dark){.bg{fill:#0d1117;stroke:#30363d}.frame{fill:#151b23;stroke:#484f58}.b{fill:#21262d;stroke:#6e7681}.l{fill:#2f2150;stroke:#a371f7}.out{fill:#12321d;stroke:#3fb950}.t{fill:#f0f6fc}.s{fill:#b1bac4}.w{stroke:#8b949e}.h{fill:#8b949e}.dot{fill:#58a6ff}}
+@media(prefers-reduced-motion:reduce){.dot{display:none}}
+.k{fill:none;stroke:#0969da;stroke-width:2.8}.kh{fill:#0969da}
+@media(prefers-color-scheme:dark){.k{stroke:#58a6ff}.kh{fill:#58a6ff}}
+</style>
+<defs><marker id="a" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path class="h" d="M0 0L8 4L0 8z"/></marker><marker id="b" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="4.5" markerHeight="4.5" orient="auto"><path class="kh" d="M0 0L8 4L0 8z"/></marker></defs>
+<rect class="bg" x=".5" y="46.5" width="1059" height="657" rx="12"/>
+<rect class="frame" x="168" y="66" width="554" height="434" rx="14"/>
+<text class="s left" x="186" y="89">Reachy Mini · Raspberry Pi</text>
+<rect class="frame" x="824" y="66" width="220" height="434" rx="14"/>
+<text class="s left" x="842" y="89">GPU cluster</text>
+<path class="w" d="M140 392H388" marker-end="url(#a)"/>
+<path class="w" d="M140 532H459V486" marker-end="url(#a)"/>
+<path class="w" d="M610 484V598" marker-end="url(#a)"/>
+<path class="k" d="M140 132H181" marker-end="url(#b)"/>
+<path class="k" d="M364 132H838" marker-end="url(#b)"/>
+<path class="k" d="M934 164V226H709" marker-end="url(#b)"/>
+<path class="k" d="M274 164V191" marker-end="url(#b)"/>
+<path class="k" d="M364 226H387" marker-end="url(#b)"/>
+<path class="k" d="M459 258V285" marker-end="url(#b)"/>
+<path class="k" d="M621 258V285" marker-end="url(#b)"/>
+<path class="k" d="M548 344V371" marker-end="url(#b)"/>
+<path class="k" d="M706 428H838" marker-end="url(#b)"/>
+<path class="k" d="M841 456H709" marker-end="url(#b)"/>
+<path class="k" d="M390 444H367" marker-end="url(#b)"/>
+<path class="k" d="M184 444H143" marker-end="url(#b)"/>
+<circle class="dot" r="5" cx="-20" cy="-20"><animateMotion path="M78 132H934V226H621V316H548V428H934V456H548V444H78" dur="20s" begin="0s" repeatCount="indefinite"/><animate attributeName="cx" to="0" begin="0s" dur="1ms" fill="freeze"/><animate attributeName="cy" to="0" begin="0s" dur="1ms" fill="freeze"/></circle>
+<circle class="dot" r="5" cx="-20" cy="-20"><animateMotion path="M78 132H934V226H621V316H548V428H934V456H548V444H78" dur="20s" begin="4s" repeatCount="indefinite"/><animate attributeName="cx" to="0" begin="4s" dur="1ms" fill="freeze"/><animate attributeName="cy" to="0" begin="4s" dur="1ms" fill="freeze"/></circle>
+<circle class="dot" r="5" cx="-20" cy="-20"><animateMotion path="M78 132H934V226H621V316H548V428H934V456H548V444H78" dur="20s" begin="8s" repeatCount="indefinite"/><animate attributeName="cx" to="0" begin="8s" dur="1ms" fill="freeze"/><animate attributeName="cy" to="0" begin="8s" dur="1ms" fill="freeze"/></circle>
+<circle class="dot" r="5" cx="-20" cy="-20"><animateMotion path="M78 132H934V226H621V316H548V428H934V456H548V444H78" dur="20s" begin="12s" repeatCount="indefinite"/><animate attributeName="cx" to="0" begin="12s" dur="1ms" fill="freeze"/><animate attributeName="cy" to="0" begin="12s" dur="1ms" fill="freeze"/></circle>
+<circle class="dot" r="5" cx="-20" cy="-20"><animateMotion path="M78 132H934V226H621V316H548V428H934V456H548V444H78" dur="20s" begin="16s" repeatCount="indefinite"/><animate attributeName="cx" to="0" begin="16s" dur="1ms" fill="freeze"/><animate attributeName="cy" to="0" begin="16s" dur="1ms" fill="freeze"/></circle>
+<circle class="dot" r="5" cx="-20" cy="-20"><animateMotion path="M274 132V226H459V316H548V428H934V456H548V444H78" dur="16s" begin="2s" repeatCount="indefinite"/><animate attributeName="cx" to="0" begin="2s" dur="1ms" fill="freeze"/><animate attributeName="cy" to="0" begin="2s" dur="1ms" fill="freeze"/></circle>
+<circle class="dot" r="5" cx="-20" cy="-20"><animateMotion path="M274 132V226H459V316H548V428H934V456H548V444H78" dur="16s" begin="10s" repeatCount="indefinite"/><animate attributeName="cx" to="0" begin="10s" dur="1ms" fill="freeze"/><animate attributeName="cy" to="0" begin="10s" dur="1ms" fill="freeze"/></circle>
+<circle class="dot" r="5" cx="-20" cy="-20"><animateMotion path="M78 392H548V428H934V456H548V444H78" dur="14s" begin="5s" repeatCount="indefinite"/><animate attributeName="cx" to="0" begin="5s" dur="1ms" fill="freeze"/><animate attributeName="cy" to="0" begin="5s" dur="1ms" fill="freeze"/></circle>
+<circle class="dot" r="5" cx="-20" cy="-20"><animateMotion path="M78 532H459V428" dur="7s" begin="3s" repeatCount="indefinite"/><animate attributeName="cx" to="0" begin="3s" dur="1ms" fill="freeze"/><animate attributeName="cy" to="0" begin="3s" dur="1ms" fill="freeze"/></circle>
+<circle class="dot" r="5" cx="-20" cy="-20"><animateMotion path="M610 428V629" dur="5s" begin="1s" repeatCount="indefinite"/><animate attributeName="cx" to="0" begin="1s" dur="1ms" fill="freeze"/><animate attributeName="cy" to="0" begin="1s" dur="1ms" fill="freeze"/></circle>
+<rect class="b" x="16" y="100" width="124" height="376" rx="10"/><text class="t" x="78" y="284">Participant</text><text class="s" x="78" y="304">speech, face</text>
+<rect class="b" x="16" y="500" width="124" height="64" rx="10"/><text class="t" x="78" y="528">Task page</text><text class="s" x="78" y="548">participant laptop</text>
+<rect class="b" x="184" y="100" width="180" height="64" rx="10"/><text class="t" x="274" y="128">Camera</text><text class="s" x="274" y="148">watches the face</text>
+<rect class="l" x="184" y="194" width="180" height="64" rx="10"/><text class="t" x="274" y="222">Emotion recognition</text><text class="s" x="274" y="242">facial expression</text>
+<rect class="b" x="390" y="194" width="138" height="64" rx="10"/><text class="t" x="459" y="222">Emotion monitor</text><text class="s" x="459" y="242">rolling average</text>
+<rect class="b" x="536" y="194" width="170" height="64" rx="10"/><text class="t" x="621" y="222">Engagement monitor</text><text class="s" x="621" y="242">rolling average</text>
+<rect class="b" x="390" y="288" width="316" height="56" rx="10"/><text class="t" x="548" y="312">Intervention gate</text><text class="s" x="548" y="332">sustained signal, robot silent, cooldowns over</text>
+<rect class="b" x="390" y="374" width="316" height="110" rx="10"/><text class="t" x="548" y="425">Conversation app</text><text class="s" x="548" y="445">speech, task context, intervention prompts</text>
+<rect class="out" x="184" y="412" width="180" height="64" rx="10"/><text class="t" x="274" y="440">Spoken intervention</text><text class="s" x="274" y="460">check-in or reply</text>
+<rect class="l" x="841" y="100" width="186" height="64" rx="10"/><text class="t" x="934" y="128">Engagement detection</text><text class="s" x="934" y="148">scores camera frames</text>
+<rect class="l" x="841" y="374" width="186" height="110" rx="10"/><text class="t" x="934" y="425">Speech-to-speech</text><text class="s" x="934" y="445">VAD · STT · LLM · TTS</text>
+<rect class="b" x="660" y="520" width="384" height="56" rx="10"/><text class="t" x="852" y="544">Control condition</text><text class="s" x="852" y="564">webcam, no robot; interventions are only logged</text>
+<rect class="out" x="16" y="600" width="1028" height="56" rx="10"/><text class="t" x="530" y="624">Session data</text><text class="s" x="530" y="644">analysis/ reads the event log · audio and camera frames are also recorded</text>
+<text class="s" x="543" y="122">camera frames</text>
+<text class="s" x="773" y="106">research laptop</text>
+<text class="s" x="773" y="122">relays via SSH</text>
+<text class="s" x="773" y="216">score</text>
+<text class="s" x="773" y="402">research laptop</text>
+<text class="s" x="773" y="418">relays via SSH</text>
+<text class="s" x="773" y="476">audio</text>
+<text class="s" x="265" y="382">speech</text>
+<text class="s" x="310" y="522">task context</text>
+<path class="k" d="M236 680H264" marker-end="url(#b)"/>
+<text class="s left" x="274" y="685">inattention loop</text>
+<rect class="l" x="430" y="672" width="16" height="16" rx="4"/>
+<text class="s left" x="454" y="685">runs an AI model</text>
+<rect class="out" x="610" y="672" width="16" height="16" rx="4"/>
+<text class="s left" x="634" y="685">what the study gets</text>
+</svg>

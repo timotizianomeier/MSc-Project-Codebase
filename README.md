@@ -7,6 +7,10 @@ part (12 with ADHD, 10 without), each doing one session per condition.
 MSc Computing final project, Imperial College London, supervised by Prof. Nicole
 Salomons at the PAIR Lab.
 
+## How it works
+
+![Architecture of the robot condition: the robot's camera watches the participant; engagement detection on a GPU cluster and emotion recognition on the robot's Raspberry Pi feed two monitors; when a signal is sustained, an intervention gate prompts the conversation app, which gets a reply from a speech-to-speech service on the cluster, and the robot speaks it to the participant; the participant can also talk to the robot and send task text from a web page; a research laptop relays cluster traffic over SSH; sessions are recorded for analysis, and the control condition uses a webcam and no robot and only logs interventions](docs/architecture.svg)
+
 ## Repository layout
 
 | Path | What it is |
