@@ -386,7 +386,7 @@ def _render_session_metrics_table(groups, *, quartiles, size, colsep,
     # pairs keep the bar-anchored r/l alignment (a full decimal grid
     # across count and score rows would add ~100pt of reserved width);
     # the p column is an S column so its values align on the point.
-    pair_spec = "r@{\\extracolsep{0pt}\\,$|$\\,}l@{\\extracolsep{\\fill}\\hspace{5pt}}" * n_stats
+    pair_spec = "r@{\\extracolsep{0pt}\\,\\textbar\\,}l@{\\extracolsep{\\fill}\\hspace{5pt}}" * n_stats
     heads = " & ".join(f"\\multicolumn{{2}}{{c}}{{{h}}}" for h in stat_heads)
     body = "\n".join(" & ".join(_scell(c) if i else c
                                 for i, c in enumerate(r)) + " \\\\"
