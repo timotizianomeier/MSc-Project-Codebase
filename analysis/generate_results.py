@@ -1720,16 +1720,23 @@ def _render_suggestions_table(*, cat_w, stmt_w, size,
     lines = []
     for category, items in cats:
         items = sorted(items, key=lambda it: -it[1])
-        # break_cats: one category word per ROW (not a multi-line first
-        # cell, which left an apparent blank line under row one) so
-        # "detection" sits level with the second suggestion.
+        # break_cats: \multirow adds no height (a plain multi-line first
+        # cell left an apparent blank line under row one), so "detection"
+        # still sits level with the second suggestion.
         words = category.split()
         for i, (stmt, n) in enumerate(items):
             pct = round(100 * n / _SUGGESTIONS_N_ADHD)
             if break_cats:
-                w = words[i:] if i == len(items) - 1 else words[i:i + 1]
-                cat_cell = (f"\\textbf{{{'\\newline '.join(w)}}}"
-                            if w else "")
+                # One row-spanning cell, so a screen reader gets the whole
+                # category name; \tagpdfsetup puts the span in the tagged PDF.
+                # \lineskiplimit stops TeX adding 1pt between the two words, which
+                # would push the second one below its row.
+                cat_cell = (
+                    f"\\tagpdfsetup{{table/multirow={len(items)}}}"
+                    f"\\multirow[t]{{{len(items)}}}{{=}}"
+                    "{\\lineskiplimit=-\\maxdimen"
+                    f"\\textbf{{{'\\newline '.join(words)}}}}}"
+                    if i == 0 else "")
             else:
                 cat_cell = f"\\textbf{{{category}}}" if i == 0 else ""
             keep = "*" if i < len(items) - 1 else ""
