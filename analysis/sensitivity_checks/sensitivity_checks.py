@@ -10,9 +10,9 @@ Items 9 and 10 first verify that the baseline reproduces the published
 glmm_comparison table and stop if it does not.
 
 Run from analysis/:  .venv/bin/python sensitivity_checks/sensitivity_checks.py [items]
-  items: 1-6, 8-11 (no item 7; default 1-6 and 8; 9, 10, 11 only when named)
+  items: 1-6, 8-12 (no item 7; default 1-6 and 8; 9-12 only when named)
 
-Outputs (out_*.txt) are gitignored; never commit them.
+Outputs (out_*) are gitignored; never commit them.
 """
 
 from __future__ import annotations
@@ -37,7 +37,7 @@ from generate_appendix import (  # noqa: E402
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RAW_LOG_DIR = os.path.join(REPO_ROOT, "logs")
-ITEMS = {"1", "2", "3", "4", "5", "6", "8", "9", "10", "11"}  # no item 7
+ITEMS = {"1", "2", "3", "4", "5", "6", "8", "9", "10", "11", "12"}  # no item 7
 DEFAULT_ITEMS = {"1", "2", "3", "4", "5", "6", "8"}
 SPEECH_BUFFER_S = 10.0
 
@@ -550,6 +550,165 @@ def item11(groups, post, ctrl):
                   f"=0: {(so['delta'] == 0).sum()}, <0: {(so['delta'] < 0).sum()}")
 
 
+# ---------------------------------------------------------------- item 12
+# Effect sizes as reported in the HRI camera-ready: LMM fixed-effect
+# estimates with 95% Wald CIs, Fisher-z CIs for the pooled correlations,
+# multiplicity-adjusted TLX p and a t-test sensitivity (MDE) analysis.
+EFFECTS_CSV = os.path.join(os.path.dirname(os.path.abspath(__file__)), "out_effect_sizes.csv")
+
+
+def _lmm_rows(long: pd.DataFrame, formula: str):
+    """Fixed effects of glmm_comparison's LMM (mixedlm, RI per pid, REML),
+    effects-coded +-0.5, so estimates are differences in the measure's units.
+    A failed fit returns NaN rows marked as failed (as glmm_rows tolerates)."""
+    import warnings
+    import statsmodels.formula.api as smf
+    terms = [t.strip() for t in formula.split("~")[1].replace("*", "+").split("+")]
+    if "*" in formula:
+        terms.append("robot:adhd")
+    n = f"{len(long)}/{long['pid'].nunique()}"
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            fit = smf.mixedlm(formula, long, groups=long["pid"]).fit(reml=True)
+        ci = fit.conf_int()
+    except Exception as e:  # noqa: BLE001
+        return {k: dict(n=n, estimate=np.nan, ci_low=np.nan, ci_high=np.nan, p=np.nan,
+                        method=f"LMM fit failed ({type(e).__name__})") for k in terms}
+    method = "LMM (REML, random intercept per participant), 95% Wald CI"
+    if not fit.converged:
+        method += " [not converged]"
+    return {k: dict(n=n, estimate=float(fit.fe_params[k]), ci_low=float(ci.loc[k, 0]),
+                    ci_high=float(ci.loc[k, 1]), p=float(fit.pvalues[k]), method=method)
+            for k in fit.fe_params.index if k != "Intercept"}
+
+
+def _spearman_fisher(x, y):
+    """Pooled Spearman rho with a 95% Fisher-z CI using the Bonett-Wright
+    (2000) SE sqrt((1 + rho^2/2) / (n - 3)); rho clipped at +-0.9999."""
+    df = pd.concat([x, y], axis=1, keys=["x", "y"]).dropna()
+    n = len(df)
+    res = stats.spearmanr(df["x"], df["y"])
+    rho = float(res.statistic)
+    z = np.arctanh(np.clip(rho, -0.9999, 0.9999))
+    se = np.sqrt((1 + rho ** 2 / 2) / (n - 3))
+    return dict(n=str(n), estimate=rho, ci_low=float(np.tanh(z - 1.96 * se)),
+                ci_high=float(np.tanh(z + 1.96 * se)), p=float(res.pvalue),
+                method="Spearman rho, 95% Fisher-z CI (Bonett-Wright SE)")
+
+
+def item12(groups, pre, post, ctrl):
+    import generate_appendix as ga
+    import generate_results as gr
+    from statsmodels.stats.multitest import multipletests
+    from statsmodels.stats.power import TTestIndPower, TTestPower
+
+    print("\n[12] Effect sizes (LMM estimates, Fisher-z correlations, MDE)")
+    rows = []
+
+    def add(measure, effect, r):
+        rows.append(dict(measure=measure, effect=effect, **r))
+
+    # 1. Table 2: LMM condition / group / interaction, all 11 measures.
+    # Guard: LMM p must equal the published table (output/results-charts-hri).
+    if not os.path.exists(PUBLISHED_TABLE):
+        print(f"    published table not found: {PUBLISHED_TABLE}\n"
+              f"    generate it first (.venv/bin/python generate_results.py); item 12 skipped.")
+        return
+    pub = {ln.split(" & ")[0]: [c.strip() for c in ln.rstrip().rstrip("\\").split(" & ")]
+           for ln in open(PUBLISHED_TABLE) if ln.count(" & ") == 13
+           and not ln.lstrip().startswith(("&", "{", "\\"))}
+    col = {k: i + 1 for i, k in enumerate(TABLE_COLS)}
+    terms = [("robot", "condition (robot - control)", "p_cond_lmm"),
+             ("adhd", "group (screen+ - screen-)", "p_grp_lmm"),
+             ("robot:adhd", "condition x group (difference of differences)", "p_int_lmm")]
+    mism = []
+    for lab, df, _ in gr._cross_condition_rows(groups, None):
+        fx = _lmm_rows(to_long(df, groups), "value ~ robot * adhd")
+        for k, eff, pk in terms:
+            add(lab, eff, fx[k])
+            want = _tex_cell("p_x", fx[k]["p"])
+            got_pub = pub.get(lab, [""] * 14)[col[pk]]
+            if want != got_pub:
+                mism.append(f"{lab} {eff}: recomputed {want} vs table {got_pub}")
+    print(f"    Table 2 LMM p vs {os.path.relpath(PUBLISHED_TABLE)}: "
+          f"{'33/33 identical' if not mism else 'MISMATCH'}")
+    for m in mism:
+        print(f"      {m}")
+    if mism:
+        print("    STOP: LMM p-values do not reproduce the published table.")
+        return
+
+    # 2. TLX frustration LMM without / with session
+    tlx = {}
+    for dim in TLX_DIMS:
+        c_ = f"POST_TLX_{dim}_1"
+        r_ = pd.to_numeric(post.set_index("PID")[c_], errors="coerce")
+        k_ = pd.to_numeric(ctrl.set_index("PID")[c_], errors="coerce")
+        d_ = pd.concat([r_, k_], axis=1, keys=["Robot", "Control"])
+        tlx[dim] = d_[d_.index.isin(groups)]
+    first, _ = session_order()
+    long = to_long(tlx["FRUSTRATION"], groups)
+    no_order = sorted(set(long["pid"]) - set(first), key=int)
+    if no_order:
+        print(f"    TLX LMM: dropped (no session order): {[label(p) for p in no_order]}")
+    long = long[long["pid"].isin(first)].reset_index(drop=True)
+    long["period"] = np.where(long["cond"] == long["pid"].map(first), -0.5, 0.5)
+    for formula, tag in (("value ~ robot * adhd", "without session"),
+                         ("value ~ robot * adhd + period", "with session")):
+        fx = _lmm_rows(long, formula)
+        for k, eff in (("robot", "condition (robot - control)"), ("adhd", "group (screen+ - screen-)"),
+                       ("robot:adhd", "condition x group"), ("period", "session (second - first)")):
+            if k in fx:
+                add("TLX frustration", f"{eff}, {tag}", fx[k])
+
+    # 3. TLX pooled Wilcoxon, Bonferroni / Holm across the 6 dimensions
+    p6 = [float(stats.wilcoxon(tlx[d].dropna()["Robot"], tlx[d].dropna()["Control"]).pvalue)
+          for d in TLX_DIMS]
+    bonf = multipletests(p6, method="bonferroni")[1]
+    holm = multipletests(p6, method="holm")[1]
+    for d, p, b, h in zip(TLX_DIMS, p6, bonf, holm):
+        n = str(len(tlx[d].dropna()))
+        add(f"TLX {d.lower()}", "Wilcoxon robot vs control (pooled), unadjusted",
+            dict(n=n, estimate=np.nan, ci_low=np.nan, ci_high=np.nan, p=p, method="Wilcoxon signed-rank"))
+        add(f"TLX {d.lower()}", "Bonferroni-adjusted (6 dimensions)",
+            dict(n=n, estimate=np.nan, ci_low=np.nan, ci_high=np.nan, p=float(b), method="Bonferroni"))
+        add(f"TLX {d.lower()}", "Holm-adjusted (6 dimensions)",
+            dict(n=n, estimate=np.nan, ci_low=np.nan, ci_high=np.nan, p=float(h), method="Holm"))
+
+    # 4. pooled Spearman, frustration delta vs predictors
+    y = tlx["FRUSTRATION"]["Robot"] - tlx["FRUSTRATION"]["Control"]
+    sd = session_dirs()
+    n_int = pd.Series({p: session_metrics(sd[(p, "Robot")], "Robot")["int_tot"]
+                       for p in groups if (p, "Robot") in sd})
+    inatt1 = ga.to_rank(post.set_index("PID")["POST_FEAT_INATT_1"], "LIKERT5")
+    add("TLX frustration delta (robot - control)", "Spearman vs 'disengagement accurately detected'",
+        _spearman_fisher(inatt1, y))
+    add("TLX frustration delta (robot - control)", "Spearman vs total robot interventions",
+        _spearman_fisher(n_int, y))
+
+    # 5. minimal detectable effect, t-test power
+    tp, ip = TTestPower(), TTestIndPower()
+    kw = dict(alpha=.05, power=.8, alternative="two-sided")
+    for name, n, val in (("paired n=12 (screen+ within)", "12", tp.solve_power(nobs=12, **kw)),
+                         ("paired n=22 (pooled within)", "22", tp.solve_power(nobs=22, **kw)),
+                         ("independent 12 vs 10 (between groups)", "12/10",
+                          ip.solve_power(nobs1=12, ratio=10 / 12, **kw))):
+        add("minimal detectable effect", name,
+            dict(n=n, estimate=float(val), ci_low=np.nan, ci_high=np.nan, p=np.nan,
+                 method="t-test power (statsmodels), alpha=.05 two-sided, power=.80; "
+                        + ("Cohen's dz" if "paired" in name else "Cohen's d")))
+
+    out = pd.DataFrame(rows)[["measure", "effect", "n", "estimate", "ci_low", "ci_high", "p", "method"]]
+    out.to_csv(EFFECTS_CSV, index=False)
+    print(f"    wrote {len(out)} rows -> {os.path.relpath(EFFECTS_CSV)}\n")
+    for r in rows:
+        est = "" if r["estimate"] != r["estimate"] else f"{r['estimate']:+.3g}"
+        ci = "" if r["ci_low"] != r["ci_low"] else f" [{r['ci_low']:+.3g}, {r['ci_high']:+.3g}]"
+        print(f"    {r['measure'][:40]:40s} {r['effect'][:58]:58s} n={r['n']:>6} {est}{ci}"
+              + (f" p={fp(r['p'])}" if r["p"] == r["p"] else "") + f"  ({r['method']})")
+
+
 def main():
     want = set(sys.argv[1:]) or DEFAULT_ITEMS
     unknown = want - ITEMS
@@ -558,6 +717,9 @@ def main():
     if "11" in want:
         _, _, post, _, ctrl, _, groups = load_surveys()
         item11(groups, post, ctrl)
+    if "12" in want:
+        pre, _, post, _, ctrl, _, groups = load_surveys()
+        item12(groups, pre, post, ctrl)
     if want & {"9", "10"}:
         _, _, post, _, ctrl, _, groups = load_surveys()
         print("\n[0] Sanity check: baseline glmm_rows vs published table")
