@@ -1696,9 +1696,9 @@ _SUGGESTIONS = [
     ("Task-aware support", [
         ("Ask fewer questions", 2),
         ("Display conversation transcript in webpage", 2),
+        ("Track time spent on specific task", 2),
         ("Give less praise", 1),
         ("Provide more advice, summarise less", 1),
-        ("Track time spent on specific task", 2),
     ]),
     ("System interaction", [
         ("Improve latency", 1),
