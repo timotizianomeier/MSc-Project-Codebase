@@ -24,3 +24,4 @@ analysis/output/
 check_pi_wipe_safe.sh
 *.tex
 analysis/sensitivity_checks/out_*
+analysis/sensitivity_checks/second_coder/
