@@ -1681,13 +1681,16 @@ def table_reengagement_col(post, qtext, groups):
 # answers (n=12; counts are participants mentioning the suggestion at
 # least once) — it does NOT recompute from data. If new ADHD
 # participants are added, re-code by hand and update here.
+# 17.12.2026: double-coded with a second coder (Cohen's kappa 0.75 over
+# the 156 presence decisions); counts below are the consensus after
+# discussion (rule-based check-ins 2 -> 1, track time 1 -> 2).
 _SUGGESTIONS_N_ADHD = 12
 _SUGGESTIONS = [
     # re-coded 05.09.2026: categories now mirror the system's feature
     # taxonomy (cf. the feature-ratings blocks)
     ("Inattention detection", [
         ("Improve accuracy, fewer interruptions", 5),
-        ("Prefer strictly rule-based check-ins", 2),
+        ("Prefer strictly rule-based check-ins", 1),
         ("Add manual override for interventions", 1),
     ]),
     ("Task-aware support", [
@@ -1695,7 +1698,7 @@ _SUGGESTIONS = [
         ("Display conversation transcript in webpage", 2),
         ("Give less praise", 1),
         ("Provide more advice, summarise less", 1),
-        ("Track time spent on specific task", 1),
+        ("Track time spent on specific task", 2),
     ]),
     ("System interaction", [
         ("Improve latency", 1),
