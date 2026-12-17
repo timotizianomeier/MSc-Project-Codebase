@@ -13,9 +13,9 @@ authored captions. A results_preview.tex gallery (all charts under their
 filenames) is emitted alongside for browsing; it is not meant to be \\input.
 
 Run:  .venv/bin/python generate_results.py [--sync]
---sync copies the fragments into the thesis repo's results-charts/ folder,
-commits, and pushes (same mechanics as generate_appendix.py; the thesis repo
-is PRIVATE and must stay private).
+--sync copies the paper-worded fragments into the HRI paper repo's
+results-charts/ folder, commits, and pushes (the repo is PRIVATE and must
+stay private). The thesis repo is frozen and is never synced.
 
 Shares loaders, grouping, scale maps and the participant whitelist with
 generate_appendix.py — the two scripts can never disagree about the data.
@@ -61,8 +61,9 @@ OUTPUT_DIR_PAPER = os.path.join(os.path.dirname(OUTPUT_DIR),
 # what the HRI repo receives — the report's fragments stay byte-identical.
 PAPER_WORDING = (("No-Robot", "Control"), ("No-robot", "Control"),
                  ("No-rob.", "Control"))
+# The thesis repo (MSc-Project-Final-Report) is frozen as submitted
+# (09.2026) and must never be synced again; don't add it back here.
 SYNC_TARGETS = [
-    os.path.expanduser("~/Projects/MSc-Project-Final-Report/results-charts"),
     os.path.expanduser("~/Projects/HRI-submission-Timo/results-charts"),
 ]
 

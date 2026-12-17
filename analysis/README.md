@@ -3,7 +3,7 @@
 ## Appendix generator
 
 Generates the thesis appendix fragments (tables + pgfplots charts) from the
-Qualtrics CSV exports and pushes them into the Overleaf-linked thesis repo.
+Qualtrics CSV exports into `analysis/output/`.
 
 ### Regenerate (the usual round)
 
@@ -17,21 +17,18 @@ Qualtrics CSV exports and pushes them into the Overleaf-linked thesis repo.
 3. ```bash
    cd ~/Projects/MSc-Project-Codebase/analysis
    .venv/bin/python compute_asrs.py        # rescore ASRS -> participant_groups.txt
-   .venv/bin/python generate_appendix.py --sync
+   .venv/bin/python generate_appendix.py
    ```
-4. In Overleaf: Menu -> GitHub -> "Pull GitHub changes" -> Recompile.
 
-Without `--sync` the fragments are only written to `analysis/output/`
-(gitignored — they contain verbatim participant answers). With `--sync` they
-are also copied into `~/Projects/MSc-Project-Final-Report/apx-subfiles/`,
-committed, and pushed (the thesis repo is PRIVATE and must stay private).
-
-If the push is rejected (edits made in Overleaf since the last sync):
-`cd ~/Projects/MSc-Project-Final-Report && git pull --rebase && git push`.
+The fragments are written to `analysis/output/` only (gitignored — they
+contain verbatim participant answers). The thesis repo
+(`MSc-Project-Final-Report`) is frozen as submitted and is never synced, so
+`generate_appendix.py` has no `--sync`; `generate_results.py --sync` pushes
+to the HRI paper repo only.
 
 ### Where things are configured
 
-All knobs sit at the top of `generate_appendix.py`: data/output/thesis paths,
+All knobs sit at the top of `generate_appendix.py`: data/output paths,
 chart layout (`LIKERT_ROWS_PER_PAGE`, `LIKERT_CHART_HEIGHT`), open-ended
 subheaders (`OE_HEADERS`), participant whitelist (`INCLUDE_PIDS`), grouping
 mode + ASRS scoring knobs, and `PID_DISPLAY` (display-only renumbering

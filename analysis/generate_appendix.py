@@ -27,8 +27,6 @@ import csv
 import glob
 import os
 import re
-import shutil
-import subprocess
 import sys
 from datetime import datetime
 
@@ -66,15 +64,8 @@ FILE_PATTERNS = {
 LIKERT_ROWS_PER_PAGE = 8
 LIKERT_CHART_HEIGHT = "2.2cm"
 
-# Run with --sync to also copy the three fragments into the thesis repo's
-# apx-subfiles/ folder, commit, and push (then in Overleaf: Menu -> GitHub ->
-# "Pull GitHub changes"). The thesis repo is PRIVATE and must stay private —
-# the fragments contain verbatim participant answers.
-THESIS_APX_DIR = os.path.expanduser(
-    "~/Projects/MSc-Project-Final-Report/apx-subfiles")
-SYNC_FILES = ["apx_pre_study.tex", "apx_post_control.tex", "apx_post_robot.tex",
-              "apx_session_logs.tex", "apx_session_stats.tex",
-              "apx_instrument_stats.tex"]
+# No --sync: the thesis repo (MSc-Project-Final-Report) was the only sync
+# target and is frozen as submitted (09.2026); fragments stay in OUTPUT_DIR.
 
 # Short subheaders for the open-ended questions (the full question text is
 # still printed above each answer table). Keys are CSV column names.
@@ -2680,38 +2671,7 @@ def main():
           "(after adding the preamble snippet to Main.tex once).")
 
     if "--sync" in sys.argv:
-        sync_to_thesis_repo()
-
-
-def sync_to_thesis_repo():
-    """Copy the three appendix fragments into the thesis repo and push, so
-    Overleaf picks them up via Menu -> GitHub -> 'Pull GitHub changes'.
-    The thesis repo is PRIVATE and must stay private: the fragments contain
-    verbatim participant answers."""
-    if not os.path.isdir(THESIS_APX_DIR):
-        print(f"--sync: {THESIS_APX_DIR} not found — clone the thesis repo "
-              "there first; skipping.")
-        return
-    repo = os.path.dirname(THESIS_APX_DIR)
-    for fname in SYNC_FILES:
-        shutil.copy2(os.path.join(OUTPUT_DIR, fname),
-                     os.path.join(THESIS_APX_DIR, fname))
-    changed = subprocess.run(
-        ["git", "status", "--porcelain", "--", os.path.basename(THESIS_APX_DIR)],
-        cwd=repo, capture_output=True, text=True).stdout.strip()
-    if not changed:
-        print("--sync: fragments unchanged — nothing to push.")
-        return
-    stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
-    subprocess.run(["git", "add", os.path.basename(THESIS_APX_DIR)],
-                   cwd=repo, check=True)
-    subprocess.run(
-        ["git", "commit", "-m",
-         f"chore(appendix): regenerate questionnaire fragments ({stamp})\n\n"],
-        cwd=repo, check=True)
-    subprocess.run(["git", "push"], cwd=repo, check=True)
-    print("--sync: pushed to thesis repo — in Overleaf: Menu -> GitHub -> "
-          "Pull GitHub changes.")
+        print("--sync: disabled — the thesis repo is frozen; nothing pushed.")
 
 
 if __name__ == "__main__":
