@@ -303,18 +303,36 @@ def _tex_cell(k, v) -> str:
     return v if v != "--" else "{--}"
 
 
+# Body rows of the published table since 18.12: label, n, six group cells,
+# then per effect (condition, group, interaction) LMM estimate, CI bar,
+# p_LMM, nonparametric p = 20 cells. EST_IDX are the estimate cells.
+EST_IDX = {"p_cond_lmm": 8, "p_grp_lmm": 12, "p_int_lmm": 16}
+_DROP_IDX = {8, 9, 12, 13, 16, 17}
+
+
+def published_rows() -> dict:
+    """{label: (cells in [label] + TABLE_COLS order, all 20 raw cells)}."""
+    out = {}
+    for ln in open(PUBLISHED_TABLE):
+        if ln.count(" & ") != 19 or ln.lstrip().startswith(("&", "{", "\\")):
+            continue
+        cells = [c.strip() for c in ln.rstrip().removesuffix("\\\\").split(" & ")]
+        out[cells[0]] = ([c for i, c in enumerate(cells) if i not in _DROP_IDX], cells)
+    return out
+
+
 def sanity_check(rows) -> bool:
     """Baseline glmm_rows must reproduce the published table cell by cell."""
     if not os.path.exists(PUBLISHED_TABLE):
         print(f"    published table not found: {PUBLISHED_TABLE}\n"
               f"    generate it first (.venv/bin/python generate_results.py).")
         return False
-    lines = {ln.split(" & ")[0]: ln.strip() for ln in open(PUBLISHED_TABLE)
-             if ln.count(" & ") >= 13 and not ln.lstrip().startswith(("&", "{", "\\"))}
+    pub_rows = published_rows()
     ok = True
     for r in rows:
-        mine = " & ".join([r["label"]] + [_tex_cell(k, r[k]) for k in TABLE_COLS]) + " \\\\"
-        pub = lines.get(r["label"])
+        mine_cells = [r["label"]] + [_tex_cell(k, r[k]) for k in TABLE_COLS]
+        mine = " & ".join(mine_cells)
+        pub = " & ".join(pub_rows[r["label"]][0]) if r["label"] in pub_rows else None
         if mine != pub:
             ok = False
             print(f"    MISMATCH {r['label']}\n      published: {pub}\n      recomputed: {mine}")
@@ -615,10 +633,19 @@ def item12(groups, pre, post, ctrl):
         print(f"    published table not found: {PUBLISHED_TABLE}\n"
               f"    generate it first (.venv/bin/python generate_results.py); item 12 skipped.")
         return
-    pub = {ln.split(" & ")[0]: [c.strip() for c in ln.rstrip().rstrip("\\").split(" & ")]
-           for ln in open(PUBLISHED_TABLE) if ln.count(" & ") == 13
-           and not ln.lstrip().startswith(("&", "{", "\\"))}
+    pub_rows = published_rows()
+    pub = {lab: cells for lab, (cells, _) in pub_rows.items()}
+    raw = {lab: cells for lab, (_, cells) in pub_rows.items()}
     col = {k: i + 1 for i, k in enumerate(TABLE_COLS)}
+
+    def est_matches(cell, est) -> bool:
+        """Printed estimate (e.g. '$-$2.5', '+0.017') equals est rounded."""
+        s = cell.replace("$-$", "-")
+        try:
+            d = len(s.split(".")[1]) if "." in s else 0
+            return abs(float(s) - est) <= 0.5 * 10 ** -d + 1e-12
+        except ValueError:
+            return False
     terms = [("robot", "condition (robot - control)", "p_cond_lmm"),
              ("adhd", "group (screen+ - screen-)", "p_grp_lmm"),
              ("robot:adhd", "condition x group (difference of differences)", "p_int_lmm")]
@@ -631,7 +658,11 @@ def item12(groups, pre, post, ctrl):
             got_pub = pub.get(lab, [""] * 14)[col[pk]]
             if want != got_pub:
                 mism.append(f"{lab} {eff}: recomputed {want} vs table {got_pub}")
-    print(f"    Table 2 LMM p vs {os.path.relpath(PUBLISHED_TABLE)}: "
+            got_est = raw.get(lab, [""] * 20)[EST_IDX[pk]]
+            if not est_matches(got_est, fx[k]["estimate"]):
+                mism.append(f"{lab} {eff}: recomputed estimate "
+                            f"{fx[k]['estimate']:+.4g} vs table {got_est}")
+    print(f"    Table 2 LMM p and estimates vs {os.path.relpath(PUBLISHED_TABLE)}: "
           f"{'33/33 identical' if not mism else 'MISMATCH'}")
     for m in mism:
         print(f"      {m}")

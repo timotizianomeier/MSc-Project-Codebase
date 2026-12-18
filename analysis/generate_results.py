@@ -1271,23 +1271,39 @@ def _glmm_rows_cached(groups):
     return _glmm_rows_cache
 
 
-def _render_glmm_table(groups, *, size, colsep,
+# In-cell 95% CI bar for the LMM table (18.12, HRI camera-ready): bar and
+# dot in ADHD_COLOR, faint axis, black zero tick drawn on top. Arguments
+# are lo / est / hi already divided by the row's scale, i.e. in [-1, 1].
+# \providecommand so the fragment can be \input more than once.
+_CIBAR_MACRO = (
+    "\\providecommand\\glmmcibar[4]{\\begin{tikzpicture}"
+    "[baseline=-0.55ex,x=#4]"
+    "\\draw[black!20,line width=0.3pt] (-0.5,0)--(0.5,0);"
+    f"\\draw[{ADHD_COLOR},line width=0.9pt] ({{0.5*#1}},0)--({{0.5*#3}},0);"
+    "\\draw[black!85,line width=0.55pt] (0,-0.9ex)--(0,0.9ex);"
+    f"\\fill[{ADHD_COLOR}] ({{0.5*#2}},0) circle (1.3pt);"
+    "\\end{tikzpicture}}")
+
+
+def _render_glmm_table(groups, *, size, colsep, barw="0.9cm",
                        width="\\textwidth") -> str:
-    """LMM robustness table (Nicole 04.09; layout 18.09): per group the
-    robot / no-robot cell means with that group's paired Wilcoxon p, then
-    the Gaussian LMM (value ~ robot * adhd, random intercept per
-    participant, effects coding) next to its nonparametric twin for the
-    condition, group and interaction effects, in that order. The Poisson
-    GEE column was dropped 18.09 (unexplained in the paper, agrees with
-    the LMM); glmm_rows still returns p_int_gee for glmm_comparison.py's
-    own summary. Cell means are over all sessions entering the LMM (the
-    n column), the per-group p_W is paired. Lazy import so the rest of
-    the pipeline keeps running without statsmodels."""
+    """LMM robustness table (Nicole 04.09; layout 18.09; estimates 18.12):
+    per group the robot / no-robot cell means with that group's paired
+    Wilcoxon p, then for the condition, group and interaction effects the
+    Gaussian LMM (value ~ robot * adhd, random intercept per participant,
+    effects coding) estimate, its 95% Wald CI as an in-cell bar, its p,
+    and the nonparametric twin's p. CI bars share one scale per row (the
+    three effects are in the measure's units) and are not comparable
+    across rows. The Poisson GEE column was dropped 18.09 (unexplained in
+    the paper, agrees with the LMM); glmm_rows still returns p_int_gee for
+    glmm_comparison.py's own summary. Cell means are over all sessions
+    entering the LMM (the n column), the per-group p_W is paired. Lazy
+    import so the rest of the pipeline keeps running without
+    statsmodels."""
     rows = _glmm_rows_cached(groups)
-    keys = ("m_ra", "m_ca", "p_w_adhd", "m_rn", "m_cn", "p_w_noadhd",
-            "p_cond_lmm", "p_cond_w",
-            "p_grp_lmm", "p_grp_u",
-            "p_int_lmm", "p_int_u")
+    effects = (("est_cond", "p_cond_lmm", "p_cond_w"),
+               ("est_grp", "p_grp_lmm", "p_grp_u"),
+               ("est_int", "p_int_lmm", "p_int_u"))
 
     def cell(v):
         if isinstance(v, str):
@@ -1296,28 +1312,56 @@ def _render_glmm_table(groups, *, size, colsep,
             return "{--}"
         return "{$<.001$}" if v < 0.001 else f"{v:.3f}"
 
+    def est_txt(v, d):
+        s = f"{v:+.{d}f}"
+        if float(s) == 0:
+            s = "+" + s.lstrip("+-")
+        return s.replace("-", "$-$")
+
+    def row(r):
+        # 0-1 scores/shares (dec 2) get 3 decimals, as quoted in the text
+        d = 3 if r["dec"] >= 2 else 1
+        trip = [r[e] for e, _, _ in effects]
+        scale = 1.08 * max((max(abs(lo), abs(hi)) for _, lo, hi in trip
+                            if lo == lo and hi == hi), default=1.0) or 1.0
+        cells = [r["label"], f"{{{r['n']}}}"]
+        cells += [cell(r[k]) for k in ("m_ra", "m_ca", "p_w_adhd",
+                                       "m_rn", "m_cn", "p_w_noadhd")]
+        for (e, p_lmm, p_np), (est, lo, hi) in zip(effects, trip):
+            if est != est:
+                cells += ["{--}", "", cell(r[p_lmm]), cell(r[p_np])]
+                continue
+            cells += [est_txt(est, d),
+                      f"\\glmmcibar{{{lo / scale:.4f}}}{{{est / scale:.4f}}}"
+                      f"{{{hi / scale:.4f}}}{{{barw}}}",
+                      cell(r[p_lmm]), cell(r[p_np])]
+        return " & ".join(cells) + " \\\\"
+
     m = _sspecs([[r["m_ra"], r["m_ca"], r["m_rn"], r["m_cn"]] for r in rows])
     ps = "S[table-format=1.3]"
-    colspec = f"{m[0]}{m[1]}{ps}{m[2]}{m[3]}{ps}{ps * 6}"
-    body = "\n".join(
-        f"{r['label']} & {{{r['n']}}} & "
-        + " & ".join(cell(r[k]) for k in keys) + " \\\\"
-        for r in rows)
-    return f"""\\begingroup\\centering{size}
+    colspec = f"{m[0]}{m[1]}{ps}{m[2]}{m[3]}{ps}" + f"cc{ps}{ps}" * 3
+    body = "\n".join(row(r) for r in rows)
+    eff_hdr = ("{\\begin{tabular}[b]{@{}c@{}}LMM\\\\est.\\end{tabular}} & "
+               "{\\begin{tabular}[b]{@{}c@{}}95\\%\\\\CI\\end{tabular}} & "
+               "{$p_{\\mathrm{LMM}}$}")
+    # "Ctrl" (not No-Robot/Control) keeps the 20 columns at \footnotesize
+    return f"""{_CIBAR_MACRO}
+\\begingroup\\centering{size}
 \\setlength{{\\tabcolsep}}{{{colsep}}}%
 \\begin{{tabular*}}{{{width}}}{{@{{}}l@{{\\extracolsep{{\\fill}}}}c{colspec}@{{}}}}
 \\toprule
  & & \\multicolumn{{3}}{{c}}{{ADHD}} &
    \\multicolumn{{3}}{{c}}{{No-ADHD}} &
-   \\multicolumn{{2}}{{c}}{{Condition}} &
-   \\multicolumn{{2}}{{c}}{{Group}} &
-   \\multicolumn{{2}}{{c}}{{Interaction}} \\\\
-\\cmidrule(lr){{3-5}} \\cmidrule(lr){{6-8}} \\cmidrule(lr){{9-10}}
-\\cmidrule(lr){{11-12}} \\cmidrule(lr){{13-14}}
-Measure & {{$n$}} & {{Robot}} & {{No-Robot}} & {{$p_W$}} &
-  {{Robot}} & {{No-Robot}} & {{$p_W$}} &
-  {{LMM}} & {{$p_W$}} & {{LMM}} & {{$p_U$}} &
-  {{LMM}} & {{$p_U(\\Delta)$}} \\\\
+   \\multicolumn{{4}}{{c}}{{Condition}} &
+   \\multicolumn{{4}}{{c}}{{Group}} &
+   \\multicolumn{{4}}{{c}}{{Interaction}} \\\\
+\\cmidrule(lr){{3-5}} \\cmidrule(lr){{6-8}} \\cmidrule(lr){{9-12}}
+\\cmidrule(lr){{13-16}} \\cmidrule(lr){{17-20}}
+Measure & {{$n$}} & {{Robot}} & {{Ctrl}} & {{$p_W$}} &
+  {{Robot}} & {{Ctrl}} & {{$p_W$}} &
+  {eff_hdr} & {{$p_W$}} &
+  {eff_hdr} & {{$p_U$}} &
+  {eff_hdr} & {{$p_U(\\Delta)$}} \\\\
 \\midrule
 {body}
 \\bottomrule
@@ -1327,7 +1371,7 @@ Measure & {{$n$}} & {{Robot}} & {{No-Robot}} & {{$p_W$}} &
 def table_glmm_comparison(post, qtext, groups):
     """Thesis version of the GLMM robustness table."""
     return "glmm_comparison", _render_glmm_table(
-        groups, size="\\footnotesize", colsep="2pt")
+        groups, size="\\footnotesize", colsep="1.5pt")
 
 
 def table_glmm_comparison_col(post, qtext, groups):

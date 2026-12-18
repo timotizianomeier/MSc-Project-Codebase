@@ -100,6 +100,9 @@ def glmm_rows(groups) -> list[dict]:
 
         # Gaussian LMM ---------------------------------------------------
         lmm = dict.fromkeys(["robot", "adhd", "robot:adhd"], float("nan"))
+        # estimate with 95% Wald CI (est, lo, hi) from the same fit; with
+        # effects coding these are in the measure's units
+        lmm_ci = dict.fromkeys(lmm, (float("nan"),) * 3)
         note = ""
         try:
             with warnings.catch_warnings():
@@ -108,8 +111,11 @@ def glmm_rows(groups) -> list[dict]:
                 warnings.simplefilter("ignore")
                 fit = smf.mixedlm("value ~ robot * adhd", long,
                                   groups=long["pid"]).fit(reml=True)
+            ci = fit.conf_int()
             for k in lmm:
                 lmm[k] = float(fit.pvalues[k])
+                lmm_ci[k] = (float(fit.fe_params[k]), float(ci.loc[k, 0]),
+                             float(ci.loc[k, 1]))
             if not fit.converged:
                 note = "nc"
         except Exception:
@@ -146,6 +152,9 @@ def glmm_rows(groups) -> list[dict]:
             "p_int_u": p_int_u, "p_int_t": p_int_t,
             "p_w_adhd": _pw_group(gr.GROUP_ADHD),
             "p_w_noadhd": _pw_group(gr.GROUP_CONTROL),
+            "dec": dec,
+            "est_cond": lmm_ci["robot"], "est_grp": lmm_ci["adhd"],
+            "est_int": lmm_ci["robot:adhd"],
             "p_cond_lmm": lmm["robot"], "p_cond_w": p_cond_w,
             "p_cond_t": p_cond_t,
             "p_grp_lmm": lmm["adhd"], "p_grp_u": p_grp_u,
