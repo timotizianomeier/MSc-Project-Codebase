@@ -50,9 +50,9 @@ are synced to Box `study-data/analysis-csv/` by the end-of-day rsync.
 
 ### Environment
 
-`analysis/.venv` (pandas + numpy + scipy; statsmodels only for
-`glmm_comparison.py`, the mixed-model robustness check of the session
-metrics; pingouin + bambi/PyMC only for `bayes_comparison.py`, the
+`analysis/.venv` (pandas + numpy + scipy; statsmodels for the mixed models
+in `glmm_comparison.py`, Table 2 in `generate_results.py` and
+`sensitivity_checks.py`; pingouin + bambi/PyMC only for `bayes_comparison.py`, the
 paper-facing Bayesian exploration — Bayes factors + hierarchical
 models), separate from the study app's frozen venv:
 
@@ -67,3 +67,41 @@ TLX; writes output/bayes_followup.tex, ~13 min of sampling),
 `glmm_verify.py` (hand-checks the LMM against delta tests),
 `reeng_trace.py` (per-cue trace of the re-engagement analysis),
 `build_data_package.py` (supervisor data package into ~/Downloads).
+
+## Results generator
+
+`generate_results.py` builds the results-chapter and HRI-paper fragments
+(tables + charts) from the same Qualtrics exports and session logs:
+
+```bash
+.venv/bin/python generate_results.py          # write fragments only
+.venv/bin/python generate_results.py --sync   # also push to the HRI paper repo
+```
+
+- `output/results-charts/` gets the report wording ("No-Robot");
+  `output/results-charts-hri/` gets a paper-worded copy ("Control") of every
+  fragment, and that copy is what `--sync` sends to the HRI repo.
+- Every fragment starts with an `% AUTO-GENERATED … on <timestamp>` line, so
+  a rerun touches all files. When copying by hand, leave out fragments whose
+  only change is that line.
+- Table 2 (`glmm_comparison.tex`) needs `tikz`, `siunitx` and the `ApxADHD`
+  colour in the host document. Its in-cell CI bars carry screen-reader text
+  (`actualtext`) only in a tagged build (`\DocumentMetadata` with tagging on);
+  elsewhere the key is a no-op.
+
+## Sensitivity checks
+
+`sensitivity_checks/sensitivity_checks.py [items]` runs the read-only
+robustness checks for the HRI paper (aggregate output only):
+
+```bash
+.venv/bin/python sensitivity_checks/sensitivity_checks.py          # items 1-6 and 8
+.venv/bin/python sensitivity_checks/sensitivity_checks.py 9 10 12  # 9-12 only when named
+```
+
+Items 9, 10 and 12 first check that they reproduce the generated Table 2
+(`output/results-charts-hri/glmm_comparison.tex`), so run
+`generate_results.py` before them. Item 12 writes
+`sensitivity_checks/out_effect_sizes.csv` (LMM estimates with 95% CIs for
+Table 2 and for TLX frustration and mental demand, plus the TLX Wilcoxon and
+adjusted p-values). All `out_*` files are gitignored.

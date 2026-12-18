@@ -6,7 +6,7 @@ Read-only robustness and sensitivity checks for the HRI 2027 paper, run on
 the final 22 participants with the same loaders, INCLUDE_PIDS and
 participant_groups.txt as the appendix generator. Prints aggregate numbers
 only (pseudonymised IDs where a per-participant listing is unavoidable).
-Items 9 and 10 first verify that the baseline reproduces the published
+Items 9, 10 and 12 first verify that the baseline reproduces the published
 glmm_comparison table and stop if it does not.
 
 Run from analysis/:  .venv/bin/python sensitivity_checks/sensitivity_checks.py [items]
