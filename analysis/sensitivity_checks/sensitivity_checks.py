@@ -670,7 +670,9 @@ def item12(groups, pre, post, ctrl):
         print("    STOP: LMM p-values do not reproduce the published table.")
         return
 
-    # 2. TLX frustration LMM without / with session
+    # 2. TLX frustration and mental demand LMM without / with session
+    # (mental demand added 18.12 for the estimate quoted next to p_W in the
+    # paper; same specification and drop rule as frustration)
     tlx = {}
     for dim in TLX_DIMS:
         c_ = f"POST_TLX_{dim}_1"
@@ -679,19 +681,22 @@ def item12(groups, pre, post, ctrl):
         d_ = pd.concat([r_, k_], axis=1, keys=["Robot", "Control"])
         tlx[dim] = d_[d_.index.isin(groups)]
     first, _ = session_order()
-    long = to_long(tlx["FRUSTRATION"], groups)
-    no_order = sorted(set(long["pid"]) - set(first), key=int)
-    if no_order:
-        print(f"    TLX LMM: dropped (no session order): {[label(p) for p in no_order]}")
-    long = long[long["pid"].isin(first)].reset_index(drop=True)
-    long["period"] = np.where(long["cond"] == long["pid"].map(first), -0.5, 0.5)
-    for formula, tag in (("value ~ robot * adhd", "without session"),
-                         ("value ~ robot * adhd + period", "with session")):
-        fx = _lmm_rows(long, formula)
-        for k, eff in (("robot", "condition (robot - control)"), ("adhd", "group (screen+ - screen-)"),
-                       ("robot:adhd", "condition x group"), ("period", "session (second - first)")):
-            if k in fx:
-                add("TLX frustration", f"{eff}, {tag}", fx[k])
+    for dim, measure in (("FRUSTRATION", "TLX frustration"), ("MENTAL", "TLX mental")):
+        long = to_long(tlx[dim], groups)
+        no_order = sorted(set(long["pid"]) - set(first), key=int)
+        print(f"    {measure} LMM: dropped (no session order): "
+              f"{[label(p) for p in no_order] if no_order else 'none'}")
+        long = long[long["pid"].isin(first)].reset_index(drop=True)
+        long["period"] = np.where(long["cond"] == long["pid"].map(first), -0.5, 0.5)
+        for formula, tag in (("value ~ robot * adhd", "without session"),
+                             ("value ~ robot * adhd + period", "with session")):
+            fx = _lmm_rows(long, formula)
+            for k, eff in (("robot", "condition (robot - control)"),
+                           ("adhd", "group (screen+ - screen-)"),
+                           ("robot:adhd", "condition x group"),
+                           ("period", "session (second - first)")):
+                if k in fx:
+                    add(measure, f"{eff}, {tag}", fx[k])
 
     # 3. TLX pooled Wilcoxon, Bonferroni / Holm across the 6 dimensions
     p6 = [float(stats.wilcoxon(tlx[d].dropna()["Robot"], tlx[d].dropna()["Control"]).pvalue)
