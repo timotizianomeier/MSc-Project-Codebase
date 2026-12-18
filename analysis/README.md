@@ -54,10 +54,10 @@ are synced to Box `study-data/analysis-csv/` by the end-of-day rsync.
 in `glmm_comparison.py`, Table 2 in `generate_results.py` and
 `sensitivity_checks.py`; pingouin + bambi/PyMC only for `bayes_comparison.py`, the
 paper-facing Bayesian exploration — Bayes factors + hierarchical
-models), separate from the study app's frozen venv:
+models; openpyxl for the second-coder `kappa.py`), separate from the study app's frozen venv:
 
 ```bash
-python3 -m venv .venv && .venv/bin/pip install pandas numpy scipy statsmodels pingouin bambi
+python3 -m venv .venv && .venv/bin/pip install pandas numpy scipy statsmodels pingouin bambi openpyxl
 ```
 
 One-off helper scripts (all run as `.venv/bin/python <script>` from this
@@ -81,6 +81,11 @@ TLX; writes output/bayes_followup.tex, ~13 min of sampling),
 - `output/results-charts/` gets the report wording ("No-Robot");
   `output/results-charts-hri/` gets a paper-worded copy ("Control") of every
   fragment, and that copy is what `--sync` sends to the HRI repo.
+- `--sync` works in a dedicated clone of the paper repo (set in
+  `SYNC_TARGETS`), not your working copy. It refuses to run if that clone has uncommitted changes, runs
+  `git pull --ff-only` before copying (and stops if the clone has diverged,
+  which you then fix by hand), and commits only `results-charts/`. If the
+  charts are unchanged it pushes nothing.
 - Every fragment starts with an `% AUTO-GENERATED … on <timestamp>` line, so
   a rerun touches all files. When copying by hand, leave out fragments whose
   only change is that line.

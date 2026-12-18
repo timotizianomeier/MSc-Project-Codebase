@@ -15,7 +15,10 @@ filenames) is emitted alongside for browsing; it is not meant to be \\input.
 Run:  .venv/bin/python generate_results.py [--sync]
 --sync copies the paper-worded fragments into the HRI paper repo's
 results-charts/ folder, commits, and pushes (the repo is PRIVATE and must
-stay private). The thesis repo is frozen and is never synced.
+stay private). It uses a dedicated clone of that repo (SYNC_TARGETS): it
+refuses to run if the clone has uncommitted changes, fast-forwards it
+first (and stops if it has diverged), and commits only results-charts/.
+The thesis repo is frozen and is never synced.
 
 Shares loaders, grouping, scale maps and the participant whitelist with
 generate_appendix.py — the two scripts can never disagree about the data.
@@ -2038,33 +2041,56 @@ def main() -> None:
 def sync_to_repo(charts_dir: str, names: list[str],
                  src_dir: str = OUTPUT_DIR) -> None:
     """Copy the chart fragments into one target repo's results-charts/ and
-    push (same mechanics as generate_appendix.sync_to_thesis_repo; every
-    target repo must stay PRIVATE)."""
+    push (every target repo must stay PRIVATE).
+
+    The target is a dedicated sync clone, so it must be clean: the sync
+    refuses to run if it has any uncommitted change, fast-forwards it to
+    its upstream before copying (and stops if it has diverged), and commits
+    only the charts folder."""
     repo = os.path.dirname(charts_dir)
+    name = os.path.basename(repo)
+    folder = os.path.basename(charts_dir)
     if not os.path.isdir(repo):
         print(f"--sync: {repo} not found — clone it first; skipping.")
         return
+    dirty = subprocess.run(["git", "status", "--porcelain"], cwd=repo,
+                           capture_output=True, text=True, check=True)
+    if dirty.stdout.strip():
+        print(f"--sync: {name}: the clone has uncommitted changes — commit, "
+              f"stash or discard them in {repo} first; nothing synced.",
+              file=sys.stderr)
+        return
+    pull = subprocess.run(["git", "pull", "--ff-only"], cwd=repo,
+                          capture_output=True, text=True)
+    if pull.returncode != 0:
+        print(f"--sync: {name}: `git pull --ff-only` failed — the clone has "
+              f"diverged from its upstream (or the pull could not run); fix "
+              f"{repo} by hand; nothing synced.\n{pull.stderr.strip()}",
+              file=sys.stderr)
+        return
     os.makedirs(charts_dir, exist_ok=True)
     ship = names + ["results_preview"]
-    for name in ship:
-        shutil.copy2(os.path.join(src_dir, f"{name}.tex"),
-                     os.path.join(charts_dir, f"{name}.tex"))
+    for chart in ship:
+        shutil.copy2(os.path.join(src_dir, f"{chart}.tex"),
+                     os.path.join(charts_dir, f"{chart}.tex"))
     changed = subprocess.run(
-        ["git", "status", "--porcelain", "--", os.path.basename(charts_dir)],
+        ["git", "status", "--porcelain", "--", folder],
         cwd=repo, capture_output=True, text=True).stdout.strip()
     if not changed:
-        print(f"--sync: {os.path.basename(repo)}: charts unchanged — nothing to push.")
+        print(f"--sync: {name}: charts unchanged — nothing to push.")
         return
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
-    subprocess.run(["git", "add", os.path.basename(charts_dir)],
-                   cwd=repo, check=True)
+    subprocess.run(["git", "add", folder], cwd=repo, check=True)
+    # The pathspec limits the commit to the charts folder, whatever else
+    # happens to be staged in the clone.
     subprocess.run(
         ["git", "commit", "-m",
          f"chore(results): regenerate results charts ({stamp})\n\n"
-         "Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>"],
+         "Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>",
+         "--", folder],
         cwd=repo, check=True)
     subprocess.run(["git", "push"], cwd=repo, check=True)
-    print(f"--sync: pushed to {os.path.basename(repo)} — in Overleaf: "
+    print(f"--sync: pushed to {name} — in Overleaf: "
           "Menu -> GitHub -> Pull GitHub changes.")
 
 
