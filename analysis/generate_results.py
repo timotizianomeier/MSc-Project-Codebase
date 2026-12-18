@@ -1275,9 +1275,17 @@ def _glmm_rows_cached(groups):
 # dot in ADHD_COLOR, faint axis, black zero tick drawn on top. Arguments
 # are lo / est / hi already divided by the row's scale, i.e. in [-1, 1].
 # \providecommand so the fragment can be \input more than once.
+#
+# Accessibility (18.12): #5 is the CI as plain text ("−5.5 to 0.5", U+2212
+# minus so screen readers say "minus"), passed as latex-lab's tikzpicture
+# key actualtext, so a tagged PDF reads the bar as its bounds instead of
+# skipping it as decoration. Without latex-lab's TikZ tagging (untagged
+# builds) the key is unknown, so it is defined as a no-op there.
 _CIBAR_MACRO = (
-    "\\providecommand\\glmmcibar[4]{\\begin{tikzpicture}"
-    "[baseline=-0.55ex,x=#4]"
+    "\\pgfkeysifdefined{/tikz/actualtext/.@cmd}{}"
+    "{\\tikzset{actualtext/.code={}}}%\n"
+    "\\providecommand\\glmmcibar[5]{\\begin{tikzpicture}"
+    "[actualtext={#5},baseline=-0.55ex,x=#4]"
     "\\draw[black!20,line width=0.3pt] (-0.5,0)--(0.5,0);"
     f"\\draw[{ADHD_COLOR},line width=0.9pt] ({{0.5*#1}},0)--({{0.5*#3}},0);"
     "\\draw[black!85,line width=0.55pt] (0,-0.9ex)--(0,0.9ex);"
@@ -1318,6 +1326,16 @@ def _render_glmm_table(groups, *, size, colsep, barw="0.9cm",
             s = "+" + s.lstrip("+-")
         return s.replace("-", "$-$")
 
+    def ci_alt(lo, hi, d):
+        """Screen-reader text for a CI bar: bounds rounded like the
+        estimate, Unicode minus, no '%' (the header says 95% CI)."""
+        def b(v):
+            s = f"{v:.{d}f}"
+            if float(s) == 0:
+                s = s.lstrip("-")
+            return s.replace("-", "−")
+        return f"{b(lo)} to {b(hi)}"
+
     def row(r):
         # 0-1 scores/shares (dec 2) get 3 decimals, as quoted in the text
         d = 3 if r["dec"] >= 2 else 1
@@ -1333,7 +1351,7 @@ def _render_glmm_table(groups, *, size, colsep, barw="0.9cm",
                 continue
             cells += [est_txt(est, d),
                       f"\\glmmcibar{{{lo / scale:.4f}}}{{{est / scale:.4f}}}"
-                      f"{{{hi / scale:.4f}}}{{{barw}}}",
+                      f"{{{hi / scale:.4f}}}{{{barw}}}{{{ci_alt(lo, hi, d)}}}",
                       cell(r[p_lmm]), cell(r[p_np])]
         return " & ".join(cells) + " \\\\"
 
