@@ -18,6 +18,8 @@ results-charts/ folder, commits, and pushes (the repo is PRIVATE and must
 stay private). It uses a dedicated clone of that repo (SYNC_TARGETS): it
 refuses to run if the clone has uncommitted changes, fast-forwards it
 first (and stops if it has diverged), and commits only results-charts/.
+A refused sync (missing clone, uncommitted changes, diverged) still writes
+the fragments but makes the script exit with status 1.
 The thesis repo is frozen and is never synced.
 
 Shares loaders, grouping, scale maps and the participant whitelist with
@@ -2025,11 +2027,8 @@ def main() -> None:
             f.write("\n".join(preview))
     print(f"  wrote results-charts/results_preview.tex ({len(names)} charts)")
 
-    if "--sync" in sys.argv:
-        for target in SYNC_TARGETS:
-            sync_to_repo(target, names,
-                         OUTPUT_DIR_PAPER if "HRI-submission" in target
-                         else OUTPUT_DIR)
+    if "--sync" in sys.argv and not run_sync(SYNC_TARGETS, names):
+        sys.exit(1)
 
 
 # Routing (04.09): every fragment ships to both repos — the HRI repo kept
@@ -2038,28 +2037,44 @@ def main() -> None:
 # only render once acmart's preamble loads those packages.
 
 
+def run_sync(targets: list[str], names: list[str]) -> bool:
+    """Sync every target (a refusal doesn't stop the others). Returns False,
+    after one summary line on stderr, if any target was refused."""
+    failed = [os.path.basename(os.path.dirname(t)) for t in targets
+              if not sync_to_repo(t, names,
+                                  OUTPUT_DIR_PAPER if "HRI-submission" in t
+                                  else OUTPUT_DIR)]
+    if failed:
+        print(f"--sync: FAILED for {', '.join(failed)}; fragments were "
+              "written, but nothing was pushed there.", file=sys.stderr)
+    return not failed
+
+
 def sync_to_repo(charts_dir: str, names: list[str],
-                 src_dir: str = OUTPUT_DIR) -> None:
+                 src_dir: str = OUTPUT_DIR) -> bool:
     """Copy the chart fragments into one target repo's results-charts/ and
     push (every target repo must stay PRIVATE).
 
     The target is a dedicated sync clone, so it must be clean: the sync
     refuses to run if it has any uncommitted change, fast-forwards it to
     its upstream before copying (and stops if it has diverged), and commits
-    only the charts folder."""
+    only the charts folder. Returns True if it pushed or the charts were
+    unchanged, False if it refused (missing clone, dirty, pull failed);
+    commit/push errors raise."""
     repo = os.path.dirname(charts_dir)
     name = os.path.basename(repo)
     folder = os.path.basename(charts_dir)
     if not os.path.isdir(repo):
-        print(f"--sync: {repo} not found — clone it first; skipping.")
-        return
+        print(f"--sync: {repo} not found — clone it first; skipping.",
+              file=sys.stderr)
+        return False
     dirty = subprocess.run(["git", "status", "--porcelain"], cwd=repo,
                            capture_output=True, text=True, check=True)
     if dirty.stdout.strip():
         print(f"--sync: {name}: the clone has uncommitted changes — commit, "
               f"stash or discard them in {repo} first; nothing synced.",
               file=sys.stderr)
-        return
+        return False
     pull = subprocess.run(["git", "pull", "--ff-only"], cwd=repo,
                           capture_output=True, text=True)
     if pull.returncode != 0:
@@ -2067,7 +2082,7 @@ def sync_to_repo(charts_dir: str, names: list[str],
               f"diverged from its upstream (or the pull could not run); fix "
               f"{repo} by hand; nothing synced.\n{pull.stderr.strip()}",
               file=sys.stderr)
-        return
+        return False
     os.makedirs(charts_dir, exist_ok=True)
     ship = names + ["results_preview"]
     for chart in ship:
@@ -2078,7 +2093,7 @@ def sync_to_repo(charts_dir: str, names: list[str],
         cwd=repo, capture_output=True, text=True).stdout.strip()
     if not changed:
         print(f"--sync: {name}: charts unchanged — nothing to push.")
-        return
+        return True
     stamp = datetime.now().strftime("%Y-%m-%d %H:%M")
     subprocess.run(["git", "add", folder], cwd=repo, check=True)
     # The pathspec limits the commit to the charts folder, whatever else
@@ -2092,6 +2107,7 @@ def sync_to_repo(charts_dir: str, names: list[str],
     subprocess.run(["git", "push"], cwd=repo, check=True)
     print(f"--sync: pushed to {name} — in Overleaf: "
           "Menu -> GitHub -> Pull GitHub changes.")
+    return True
 
 
 if __name__ == "__main__":

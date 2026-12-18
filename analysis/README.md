@@ -85,7 +85,9 @@ TLX; writes output/bayes_followup.tex, ~13 min of sampling),
   `SYNC_TARGETS`), not your working copy. It refuses to run if that clone has uncommitted changes, runs
   `git pull --ff-only` before copying (and stops if the clone has diverged,
   which you then fix by hand), and commits only `results-charts/`. If the
-  charts are unchanged it pushes nothing.
+  charts are unchanged it pushes nothing. A refused sync (missing clone,
+  uncommitted changes, diverged) still writes the fragments, prints a
+  `--sync: FAILED for …` line and exits with status 1.
 - Every fragment starts with an `% AUTO-GENERATED … on <timestamp>` line, so
   a rerun touches all files. When copying by hand, leave out fragments whose
   only change is that line.
